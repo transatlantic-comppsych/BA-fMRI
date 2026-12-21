@@ -1,0 +1,152 @@
+
+type = string-attribute
+name = HISTORY_NOTE
+count = 4109
+'[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] ===================================\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] === History of inputs to 3dcalc ===\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] === Input a:\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] [sadeghin@cn1341: Wed Jul 20 14:13:03 2022] [sadeghin@cn1341: Wed Jul 20 13:51:45 2022] 3dLME -prefix cbt-time-anticipatory -jobs 40 -mask MNI152-gm-mask.nii.gz -model 'group*sinceFirstScan' -qVars sinceFirstScan -ranEff *1 -RE Intercept -REprefix RE-cbt-time-anticipatory -resid resid-cbt-time-anticipatory -SS_type 3 -num_glt 7 -gltLabel 1 CBT -gltCode 1 group : '1*CBT' -gltLabel 2 notCBT -gltCode 2 group : '1*notCBT' -gltLabel 3 sinceFirstScan -gltCode 3 sinceFirstScan -gltLabel 4 sinceFirstScan-CBT -gltCode 4 group : '1*CBT' sinceFirstScan : -gltLabel 5 sinceFirstScan-notCBT -gltCode 5 group : '1*notCBT' sinceFirstScan : -gltLabel 6 CBT-minus-notCBT -gltCode 6 group : '1*CBT' '-1*notCBT' -gltLabel 7 CBT-minus-notCBT-int-time -gltCode 7 group : '1*CBT' '-1*notCBT' sinceFirstScan : -dataTable @forafnirunMFQ_anticipatory_compareCBTtoNot-corrected.txt\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] === Input b:\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] [sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] ===================================\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] === History of inputs to 3dcalc ===\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] === Input a:\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] === Input b:\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] [sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] ===================================\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === History of inputs to 3dcalc ===\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input a:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input b:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input c:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input d:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input e:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input f:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input g:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input h:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input i:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input j:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input k:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] === Input l:\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] ===================================\n[sadeghin@MH02183559MLI: Wed Feb 14 19:23:58 2024] {AFNI_21.3.00:macos_10.12_local} 3dcalc -prefix caudate_putamen_nac_gp -a Brainnetome_1.0::NAC_right -b Brainnetome_1.0::vCA_right -c Brainnetome_1.0::vmPu_right -d Brainnetome_1.0::dCA_right -e Brainnetome_1.0::dlPu_right -f Brainnetome_1.0::NAC_left -g Brainnetome_1.0::vCA_left -h Brainnetome_1.0::vmPu_left -i Brainnetome_1.0::dCA_left -j Brainnetome_1.0::dlPu_left -k Brainnetome_1.0::GP_right -l Brainnetome_1.0::GP_left -expr 'a + b + c+ d + e+f+g+h+i+j+k+l'\n[sadeghin@MH02183559MLI: Sat Feb 24 20:47:21 2024] {AFNI_21.3.00:macos_10.12_local} 3dresample -master tpl-MNI152NLin2009cAsym_space-MNI_res-02_T1w.nii -prefix caudate_putamen_nac_gp_resampled_MNI -input caudate_putamen_nac_gp+tlrc.HEAD\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] ===================================\n[sadeghin@MH02183559MLI: Tue Feb 27 21:26:01 2024] {AFNI_21.3.00:macos_10.12_local} 3dcalc -prefix caudate_putamen_nac_gp_MNI152_gm_mask -a MNI152-gm-mask.nii.gz -b caudate_putamen_nac_gp_resampled_MNI+tlrc.HEAD -expr 'step(a)*step(b)'\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] ===================================\n[sadeghin@MH02183559MLI: Wed Mar  6 10:20:43 2024] {AFNI_21.3.00:macos_10.12_local} 3dcalc -prefix cbt-time-anticipatory-mask-caudate_putamen_nac_gp_MNI152_gm_mask -a cbt-time-anticipatory+tlrc.HEAD -b caudate_putamen_nac_gp_MNI152_gm_mask+tlrc.HEAD -expr 'a*step(b)'~
+
+type = string-attribute
+name = TYPESTRING
+count = 14
+'3DIM_GEN_FUNC~
+
+type = string-attribute
+name = IDCODE_STRING
+count = 27
+'AFN_HZQTaFoS24ewU2KsThyS5g~
+
+type = string-attribute
+name = IDCODE_DATE
+count = 25
+'Wed Mar  6 10:20:43 2024~
+
+type = integer-attribute
+name = SCENE_DATA
+count = 8
+ 2 11 3 -999 -999
+ -999 -999 -999
+
+type = string-attribute
+name = LABEL_1
+count = 5
+'zyxt~
+
+type = string-attribute
+name = LABEL_2
+count = 5
+'zyxt~
+
+type = string-attribute
+name = DATASET_NAME
+count = 5
+'zyxt~
+
+type = integer-attribute
+name = ORIENT_SPECIFIC
+count = 3
+ 1 2 4
+
+type  = float-attribute
+name  = ORIGIN
+count = 3
+           96.5          132.5          -78.5
+
+type  = float-attribute
+name  = DELTA
+count = 3
+             -2             -2              2
+
+type  = float-attribute
+name  = IJK_TO_DICOM
+count = 12
+             -2              0              0           96.5              0
+             -2              0          132.5              0              0
+              2          -78.5
+
+type  = float-attribute
+name  = IJK_TO_DICOM_REAL
+count = 12
+             -2              0              0           96.5              0
+             -2              0          132.5              0              0
+              2          -78.5
+
+type  = float-attribute
+name  = BRICK_STATS
+count = 36
+              0       95.66301              0       17.88354              0
+       21.36771              0       13.81439     -0.1221721      0.7434484
+      -2.295892       6.086892    -0.06003896      0.8872696      -1.433087
+       9.917534   -0.004045219    0.002464173      -3.501176       4.622522
+   -0.006495757    0.004090643      -4.027912       4.131886   -0.003430132
+    0.002136925      -3.167456       2.994123      -0.579403      0.2148692
+      -4.228893       3.816668   -0.004901077    0.005091944        -3.5287
+       3.716772
+
+type = integer-attribute
+name = DATASET_RANK
+count = 8
+ 3 18 0 0 0
+ 0 0 0
+
+type = integer-attribute
+name = DATASET_DIMENSIONS
+count = 5
+ 97 115 97 0 0
+
+type = integer-attribute
+name = BRICK_TYPES
+count = 18
+ 3 3 3 3 3
+ 3 3 3 3 3
+ 3 3 3 3 3
+ 3 3 3
+
+type  = float-attribute
+name  = BRICK_FLOAT_FACS
+count = 18
+              0              0              0              0              0
+              0              0              0              0              0
+              0              0              0              0              0
+              0              0              0
+
+type = string-attribute
+name = BRICK_LABS
+count = 300
+'(Intercept)  F~group  F~sinceFirstScan  F~group:sinceFirstScan  F~CBT~CBT Z~notCBT~notCBT Z~sinceFirstScan~sinceFirstScan Z~sinceFirstScan-CBT~sinceFirstScan-CBT Z~sinceFirstScan-notCBT~sinceFirstScan-notCBT Z~CBT-minus-notCBT~CBT-minus-notCBT Z~CBT-minus-notCBT-int-time~CBT-minus-notCBT-int-time Z~
+
+type = string-attribute
+name = BRICK_KEYWORDS
+count = 18
+'~~~~~~~~~~~~~~~~~~
+
+type  = float-attribute
+name  = BRICK_STATAUX
+count = 41
+              0              4              2              1             87
+              1              4              2              1             62
+              2              4              2              1             87
+              3              4              2              1             87
+              5              5              0              7              5
+              0              9              5              0             11
+              5              0             13              5              0
+             15              5              0             17              5
+              0
+
+type = string-attribute
+name = BRICK_STATSYM
+count = 146
+'Ftest(1,87);Ftest(1,62);Ftest(1,87);Ftest(1,87);none;Zscore();none;Zscore();none;Zscore();none;Zscore();none;Zscore();none;Zscore();none;Zscore()~
+
+type = string-attribute
+name = TEMPLATE_SPACE
+count = 5
+'TLRC~
+
+type = integer-attribute
+name = INT_CMAP
+count = 1
+ 0
+
+type = string-attribute
+name = BYTEORDER_STRING
+count = 10
+'LSB_FIRST~
