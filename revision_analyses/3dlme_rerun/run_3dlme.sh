@@ -13,7 +13,7 @@ while [ ! -f "$_r/config/paths.sh" ] && [ "$_r" != / ]; do _r=$(dirname "$_r"); 
 source "$_r/config/paths.sh"
 _rel=${_d#"$_r"}; [ "$_rel" != "$_d" ] && mkdir -p "$REV_DIR$_rel" && cd "$REV_DIR$_rel"   # work in the matching folder under REV_DIR
 set -euo pipefail
-module load afni R >/dev/null 2>&1
+need_tools 'afni R' 3dcalc 3dLME R
 J=${1:-${SLURM_CPUS_ON_NODE:-4}}
 P=${NEDA_DIR}/CBT-for-paper
 L=${NEDA_DIR}/CBT-fmriprep-v21-afni-lme-confoundsfix-v3-just-random-intercept-with-gm-mask-corrected
@@ -24,7 +24,7 @@ for c in consummatory anticipatory; do
     if [ $mode = uncentered ]; then CEN="-qVarCenters 0"; else CEN=""; fi
     out=cbt-time-$c-$mode
     [ "${RUN_ORIGINAL_MODELS:-0}" = 1 ] || continue
-    [ -e $out+tlrc.HEAD ] && continue
+    fit_needed $out || continue
     3dLME -prefix $out -jobs $J -mask mask_striatum_gp_gm.nii.gz -model 'group*sinceFirstScan' \
       -qVars sinceFirstScan $CEN -ranEff '~1' -SS_type 3 -num_glt 7 \
       -gltLabel 1 'CBT' -gltCode 1 'group : 1*CBT' \
@@ -34,6 +34,6 @@ for c in consummatory anticipatory; do
       -gltLabel 5 'sinceFirstScan-notCBT' -gltCode 5 'group : 1*notCBT sinceFirstScan :' \
       -gltLabel 6 'CBT-minus-notCBT' -gltCode 6 'group : 1*CBT -1*notCBT' \
       -gltLabel 7 'CBT-minus-notCBT-int-time' -gltCode 7 'group : 1*CBT -1*notCBT sinceFirstScan :' \
-      -dataTable @datatable_$c.txt > log_$out.txt 2>&1
+      -dataTable @datatable_$c.txt > log_$out.txt 2>&1 || fit_failed log_$out.txt
   done
 done

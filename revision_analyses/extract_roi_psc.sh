@@ -9,7 +9,7 @@ while [ ! -f "$_r/config/paths.sh" ] && [ "$_r" != / ]; do _r=$(dirname "$_r"); 
 source "$_r/config/paths.sh"
 _rel=${_d#"$_r"}; [ "$_rel" != "$_d" ] && mkdir -p "$REV_DIR$_rel" && cd "$REV_DIR$_rel"   # work in the matching folder under REV_DIR
 set -euo pipefail
-module load afni
+need_tools afni 3dcalc 3dresample 3dROIstats
 OUT=${1:-$PWD}; mkdir -p "$OUT/roi_masks"; cd "$OUT/roi_masks"
 P=${NEDA_DIR}/CBT-for-paper
 M=$P/caudate_putamen_nac_gp_resampled_MNI+tlrc      # analysis-mask grid (2 mm MNI2009c)

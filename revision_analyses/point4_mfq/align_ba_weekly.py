@@ -7,13 +7,19 @@ Anchor per subject = acq_date.x - sinceFirstScan (outpatient file), which recove
 original first-scan date even for subjects whose first scan was later excluded.
 Follows Biowulf agent guidance (https://hpc.nih.gov/AGENTS.md).
 
-Usage: python3 -I align_ba_weekly.py <ba.csv> <outpatient.csv> <out.csv>
+Usage: python3 -I align_ba_weekly.py <ba.csv> <outpatient.csv> <out.csv> <datatable_consummatory.txt>
+Writes <out.csv> (BA session scores) and <out>_combined.csv (plus scan-visit scores of both groups; group labels
+come from the 3dLME data table). build_labelfix_inputs.py reads point4_mfq/ba_session_mfq_aligned_combined.csv.
 """
 import sys
 
 import pandas as pd
 
-ba_f, op_f, out_f = sys.argv[1:4]
+if len(sys.argv) != 5:
+    sys.exit(__doc__)
+ba_f, op_f, out_f, dt_f = sys.argv[1:5]
+if not out_f.endswith(".csv"):
+    sys.exit("<out.csv> must end in .csv")
 op = pd.read_csv(op_f, dtype=str)
 op["acq"] = pd.to_datetime(op["acq_date.x"], errors="coerce")
 op["anchor"] = op["acq"] - pd.to_timedelta(op["sinceFirstScan"].astype(float), unit="D")
@@ -50,17 +56,16 @@ print(f"BA scan-visit MFQs whose date appears among standard session MFQs: "
 
 # Combined long table: scan-visit MFQ (both groups, as in the manuscript model) + BA session MFQs,
 # all timed by questionnaire date relative to first scan. Written with day offsets only.
-grp = pd.read_csv(sys.argv[4], sep=r"\s+")[["Subj", "sinceFirstScan", "group"]] if len(sys.argv) > 4 else None
-if grp is not None:
-    gmap = dict(zip(grp.Subj.astype(str), grp.group))
-    sv = pd.DataFrame({"SDAN": op.SDAN, "source": "scan",
-                       "sinceFirstScan": op.sinceFirstScan.astype(float),
-                       "days": (op["mfqdate"] - op.SDAN.map(anchor)).dt.days,
-                       "score": op["s_mfq_tot_to_use"].astype(float), "version": "mfq"})
-    se = out.assign(source="session", sinceFirstScan=float("nan"))[["SDAN", "source", "sinceFirstScan", "days", "score", "version"]]
-    comb = pd.concat([sv, se])
-    comb["group"] = comb.SDAN.astype(str).map(gmap)
-    # BA session score on the same day as a scan-visit score = same questionnaire: keep the scan row
-    comb = comb.sort_values("source").drop_duplicates(subset=["SDAN", "version", "days"], keep="first")
-    comb.sort_values(["SDAN", "version", "days"]).to_csv(out_f.replace(".csv", "_combined.csv"), index=False)
-    print(comb.groupby(["group", "version", "source"]).size().to_string())
+grp = pd.read_csv(dt_f, sep=r"\s+")[["Subj", "sinceFirstScan", "group"]]
+gmap = dict(zip(grp.Subj.astype(str), grp.group))
+sv = pd.DataFrame({"SDAN": op.SDAN, "source": "scan",
+                   "sinceFirstScan": op.sinceFirstScan.astype(float),
+                   "days": (op["mfqdate"] - op.SDAN.map(anchor)).dt.days,
+                   "score": op["s_mfq_tot_to_use"].astype(float), "version": "mfq"})
+se = out.assign(source="session", sinceFirstScan=float("nan"))[["SDAN", "source", "sinceFirstScan", "days", "score", "version"]]
+comb = pd.concat([sv, se])
+comb["group"] = comb.SDAN.astype(str).map(gmap)
+# BA session score on the same day as a scan-visit score = same questionnaire: keep the scan row
+comb = comb.sort_values("source").drop_duplicates(subset=["SDAN", "version", "days"], keep="first")
+comb.sort_values(["SDAN", "version", "days"]).to_csv(out_f.replace(".csv", "_combined.csv"), index=False)
+print(comb.groupby(["group", "version", "source"]).size().to_string())

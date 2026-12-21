@@ -9,12 +9,13 @@ while [ ! -f "$_r/config/paths.sh" ] && [ "$_r" != / ]; do _r=$(dirname "$_r"); 
 source "$_r/config/paths.sh"
 _rel=${_d#"$_r"}; [ "$_rel" != "$_d" ] && mkdir -p "$REV_DIR$_rel" && cd "$REV_DIR$_rel"   # work in the matching folder under REV_DIR
 set -euo pipefail
-module load afni R >/dev/null 2>&1
+need_tools 'afni R' 3dLME R
 J=${1:-${SLURM_CPUS_ON_NODE:-4}}
+fit_needed ba-baseline-adjusted-consummatory || exit 0
 3dLME -prefix ba-baseline-adjusted-consummatory -jobs $J -mask ../3dlme_rerun/mask_striatum_gp_gm.nii.gz \
   -model 'group+sinceFirstScan+baseline' -qVars 'sinceFirstScan' -vVars 'baseline' \
   -ranEff '~1' -SS_type 3 -num_glt 3 \
   -gltLabel 1 'BA-minus-nonBA-adjusted' -gltCode 1 'group : 1*CBT -1*notCBT' \
   -gltLabel 2 'baseline' -gltCode 2 'baseline :' \
   -gltLabel 3 'sinceFirstScan' -gltCode 3 'sinceFirstScan :' \
-  -dataTable @datatable_followup_consummatory.txt > log_3dlme_baseline_adjusted.txt 2>&1
+  -dataTable @datatable_followup_consummatory.txt > log_3dlme_baseline_adjusted.txt 2>&1 || fit_failed log_3dlme_baseline_adjusted.txt

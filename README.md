@@ -13,7 +13,7 @@ during the monetary incentive delay (MID) task (manuscript JADR-D-26-00436).
 
 ## Data
 
-- Imaging: OpenNeuro ds004627 (https://openneuro.org/datasets/ds004627). The dataset's `derivatives/` folder holds the
+- Imaging: OpenNeuro ds004627, version 1.2.0 or later (https://doi.org/10.18112/openneuro.ds004627.v1.2.0). The dataset's `derivatives/` folder holds the
   first-level maps, confounds and group-analysis inputs used here.
 - Clinical and behavioural data: https://github.com/transatlantic-comppsych/CATD-study, including the analysis tables
   in `BA-fMRI_supplement/`.

@@ -9,11 +9,12 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(next((p for p in _pl.Path(__file__).resolve().parents if (p / "config" / "paths.py").exists()),
                              _pl.Path("/data/MBDU/ainielsond/BA-fMRI/revision_analyses")) / "config"))
 from paths import REV_DIR, MID_SHARE_DIR, NEDA_DIR, CLINICAL_DIR, BA_FMRI_DIR  # noqa: E402,F401
-import subprocess, pandas as pd, numpy as np
+import os, sys, subprocess, pandas as pd, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 P=REV_DIR; L=f"{P}/revised_sample_labelfix"; N=f"{L}/nzmean"
 MASKS={"rois":f"{P}/roi_masks/rois_2mm_gm.nii.gz","gp":f"{P}/roi_masks/gp_2mm_gm.nii.gz",
-       "clust":f"{L}/3dlme_rerun/clust_map_consummatory_labelfix.nii.gz"}
+       "clust":os.environ.get("CLUSTER_MAP") or f"{L}/3dlme_rerun/clust_map_consummatory_labelfix.nii.gz"}  # CLUSTER_MAP: use another map (labels must be 1 = right NAc, 2 = left putamen)
+if not os.path.exists(MASKS["clust"]): sys.exit(f"cluster map not found: {MASKS['clust']} (no surviving clusters? set CLUSTER_MAP to the published map)")
 def stats(f,mask,flag):
     o=subprocess.run(["3dROIstats","-quiet","-nomeanout",flag,"-mask",mask,f],capture_output=True,text=True,check=True).stdout
     return [float(x) for x in o.split()]

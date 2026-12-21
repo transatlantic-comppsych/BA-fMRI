@@ -8,7 +8,7 @@ while [ ! -f "$_r/config/paths.sh" ] && [ "$_r" != / ]; do _r=$(dirname "$_r"); 
 source "$_r/config/paths.sh"
 _rel=${_d#"$_r"}; [ "$_rel" != "$_d" ] && mkdir -p "$REV_DIR$_rel" && cd "$REV_DIR$_rel"   # work in the matching folder under REV_DIR
 set -euo pipefail
-module load afni >/dev/null 2>&1
+need_tools afni @chauffeur_afni
 mkdir -p ${REV_DIR}/revised_sample_labelfix/figures/manuscript_figures/range0016
 cd ${REV_DIR}/revised_sample_labelfix/figures/manuscript_figures/range0016
 ulay=$(@FindAfniDsetPath MNI152_2009_template.nii.gz)/MNI152_2009_template.nii.gz

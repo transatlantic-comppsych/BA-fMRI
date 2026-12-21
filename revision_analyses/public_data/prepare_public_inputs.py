@@ -3,7 +3,7 @@
 
 Public sources:
   CAT-D repository   https://github.com/transatlantic-comppsych/CATD-study  (folder BA-fMRI_supplement/)
-  OpenNeuro ds004627 https://doi.org/10.18112/openneuro.ds004627.v1.1.1     (folder derivatives/)
+  OpenNeuro ds004627 https://doi.org/10.18112/openneuro.ds004627.v1.2.0     (folder derivatives/)
 
 The analysis scripts read their inputs from three roots (REV_DIR, NEDA_DIR, CLINICAL_DIR; see config/). This script
 fills new folders <out>/rev, <out>/neda and <out>/clinical with the public data in the file names and formats those
@@ -20,6 +20,9 @@ import pandas as pd
 if len(sys.argv) != 4:
     sys.exit(__doc__)
 CATD, DERIV, OUT = (os.path.abspath(p) for p in sys.argv[1:])
+for p in (DERIV, OUT):
+    if any(ch.isspace() for ch in p):
+        sys.exit(f"Path contains a space: {p}\nAFNI data tables are space-separated; use folders without spaces.")
 SUP = f"{CATD}/BA-fMRI_supplement"
 REV, NEDA, CLIN = f"{OUT}/rev", f"{OUT}/neda", f"{OUT}/clinical"
 LF = f"{REV}/revised_sample_labelfix"

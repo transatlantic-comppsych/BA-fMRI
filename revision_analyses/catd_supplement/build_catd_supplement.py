@@ -9,7 +9,9 @@ The tables hold the analysis inputs that are not in CAT-D or in the BA-fMRI code
 used by the models (group, time variables, MFQ at scan, medication, QC), per-scan ROI/cluster PSC, MFQ series
 aligned to scans, MID trial events, and the clinical records used for the clinician-rated outcomes.
 
-Usage: python3 -I build_catd_supplement.py <catd_dir> [<out_dir>]   (default out_dir: <catd_dir>/BA-fMRI_supplement)
+Usage: python3 -I build_catd_supplement.py <catd_dir> <ds004627_dir> [<out_dir>]
+       (ds004627_dir: OpenNeuro dataset with days_in_study in its sessions.tsv files, version 1.2.0 or later;
+        default out_dir: <catd_dir>/BA-fMRI_supplement)
 Prints only counts and checks, never individual values. Biowulf agent guidance: ../AGENTS_biowulf.md
 """
 # --- configurable paths: config/paths.py (override roots with environment variables) ---
@@ -20,10 +22,10 @@ from paths import REV_DIR, MID_SHARE_DIR, NEDA_DIR, CLINICAL_DIR  # noqa: E402
 import os, re, sys
 import numpy as np, pandas as pd
 
-if len(sys.argv) < 2:
+if len(sys.argv) < 3:
     sys.exit(__doc__)
-CATD = sys.argv[1]
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(CATD, "BA-fMRI_supplement")
+CATD, OPENNEURO = sys.argv[1:3]
+OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(CATD, "BA-fMRI_supplement")
 os.makedirs(OUT, exist_ok=True)
 L = f"{REV_DIR}/revised_sample_labelfix"
 BIDS = f"{MID_SHARE_DIR}/data/bids_defaced_eshift"
@@ -60,30 +62,16 @@ assert ((S.group == "CBT") == (S.hasOutpatientScan.astype(str).str.upper().isin(
 scan_day = S["acq_date.x_days_from_first"].astype(int)   # days since the participant's first analysed scan (exact)
 
 # ---------- scan day on the CAT-D days_in_study scale.
-# The scan table and CAT-D share self-report scores with exact day offsets: for each participant, the offset is the
-# one that places the most (day, score) pairs of the MFQ and SCARED used at each scan on identical CAT-D records
-# (CAT-D measure day = days_in_study - <measure>_TDiff). Left blank unless that offset is unique and supported by >= 2 pairs.
+# Taken from the days_in_study column of the OpenNeuro ds004627 sessions.tsv files, so both datasets agree.
 C = catd_files["clinical_database.csv"]
-ev = {}
-for val, td, tag in (("s_mfq_tot", "s_mfq_TDiff", "m"), ("s_scared_tot", "s_scared_TDiff", "s")):
-    c = C[C[val].notna() & C[td].notna()]
-    for s, d, v in zip(c.S, (c.days_in_study - c[td]).astype(int), c[val].astype(float).round(2)):
-        ev.setdefault((s, tag, v), set()).add(d)
-offset, support = {}, {}
-for s, g in S.groupby("S"):
-    pairs = [(int(d) + 0, round(float(v), 2), "m") for d, v in zip(g.s_mfq_date_to_use_days_from_first, g.s_mfq_tot_to_use)
-             if pd.notna(d) and pd.notna(v)]
-    pairs += [(int(d), round(float(v), 2), "s") for d, v in zip(g.s_scared_date_days_from_first, g.s_scared_tot)
-              if pd.notna(d) and pd.notna(v)]
-    cand = {}
-    for d, v, t in set(pairs):
-        for e in ev.get((s, t, v), ()):
-            cand[e - d] = cand.get(e - d, 0) + 1
-    if cand:
-        best = max(cand.values()); tops = [o for o, n in cand.items() if n == best]
-        if len(tops) == 1 and best >= 2:
-            offset[s], support[s] = tops[0], (best, len(set(pairs)))
-S["days_in_study"] = [int(d + offset[s]) if s in offset else pd.NA for s, d in zip(S.S, scan_day)]
+O = {}
+for s in sorted(set(S.S) & SHARE):
+    d = pd.read_csv(f"{OPENNEURO}/sub-{s}/sub-{s}_sessions.tsv", sep="\t", usecols=["session_id", "days_in_study"],
+                    dtype={"session_id": str}, na_values=["n/a"])
+    O.update({(s, e.replace("ses-", "")): v for e, v in zip(d.session_id, d.days_in_study)})
+S["days_in_study"] = pd.array([O.get((s, e), np.nan) for s, e in zip(S.S, S.ses)], dtype="Float64").astype("Int64")
+# the intervals between a participant's scans must be the same on both scales
+assert ((S.days_in_study - scan_day).dropna().groupby(S.S).nunique() == 1).all(), "scan intervals differ from OpenNeuro"
 
 # ---------- medication flags at each scan (BIDS sessions.tsv; duplicates collapsed with max, as medication_table.py)
 meds = ["antidepressants", "antipsychotics", "antianxiety", "ADHD_medication", "anticonvulsants", "other", "no_meds"]
@@ -181,7 +169,5 @@ for f, t in tables.items():
     print(f"{f}: {len(t)} rows, {t.shape[1]} columns, {t.SDAN.nunique()} participants")
 g = scans.drop_duplicates("SDAN").group.value_counts().to_dict()
 print(f"analysis sample {n_all_subj} participants / {n_all_scan} scans; in CAT-D: {scans.SDAN.nunique()} ({g}) / {len(scans)} scans")
-n_off = sum(s in offset for s in analysed)
-print(f"days_in_study assigned for {n_off}/{len(analysed)} participants; support pairs min {min(v[0] for k, v in support.items() if k in analysed)}; "
-      f"participants with all pairs matched {sum(v[0] == v[1] for k, v in support.items() if k in analysed)}")
+print(f"days_in_study filled for {scans.days_in_study.notna().sum()} of {len(scans)} scans")
 print(f"clinical visit rows found in CAT-D with identical days_in_study and visit type: {same_scale:.1%}")

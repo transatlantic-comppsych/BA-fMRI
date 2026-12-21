@@ -11,14 +11,14 @@ while [ ! -f "$_r/config/paths.sh" ] && [ "$_r" != / ]; do _r=$(dirname "$_r"); 
 source "$_r/config/paths.sh"
 _rel=${_d#"$_r"}; [ "$_rel" != "$_d" ] && mkdir -p "$REV_DIR$_rel" && cd "$REV_DIR$_rel"   # work in the matching folder under REV_DIR
 set -euo pipefail
-module load afni R >/dev/null 2>&1
+need_tools 'afni R' 3dLME 3dClusterize @chauffeur_afni R
 P=${REV_DIR}; L=$P/revised_sample_labelfix; J=${SLURM_CPUS_PER_TASK:-4}
 M=$P/3dlme_rerun/mask_striatum_gp_gm.nii.gz
 cd $L/3dlme_rerun
 for c in consummatory anticipatory; do
   for mode in centered uncentered; do
     if [ $mode = uncentered ]; then CEN="-qVarCenters 0"; else CEN=""; fi
-    out=cbt-time-$c-$mode; [ -e $out+tlrc.HEAD ] && continue
+    out=cbt-time-$c-$mode; fit_needed $out || continue
     3dLME -prefix $out -jobs $J -mask $M -model 'group*sinceFirstScan' \
       -qVars sinceFirstScan $CEN -ranEff '~1' -SS_type 3 -num_glt 7 \
       -gltLabel 1 'CBT' -gltCode 1 'group : 1*CBT' \
@@ -28,10 +28,13 @@ for c in consummatory anticipatory; do
       -gltLabel 5 'sinceFirstScan-notCBT' -gltCode 5 'group : 1*notCBT sinceFirstScan :' \
       -gltLabel 6 'CBT-minus-notCBT' -gltCode 6 'group : 1*CBT -1*notCBT' \
       -gltLabel 7 'CBT-minus-notCBT-int-time' -gltCode 7 'group : 1*CBT -1*notCBT sinceFirstScan :' \
-      -dataTable @datatable_$c.txt > log_$out.txt 2>&1
+      -dataTable @datatable_$c.txt > log_$out.txt 2>&1 || fit_failed log_$out.txt
   done
+  rm -f clust_map_${c}_labelfix.nii.gz   # 3dClusterize writes no map (and exits 0) when there are no clusters
   3dClusterize -overwrite -inset cbt-time-$c-centered+tlrc -idat 16 -ithr 17 -NN 2 -clust_nvox 17 -bisided -2.5758 2.5758 \
-    -mask $M -pref_map clust_map_${c}_labelfix.nii.gz > clusters_${c}_labelfix.1D 2>&1 || true
+    -mask $M -pref_map clust_map_${c}_labelfix.nii.gz > clusters_${c}_labelfix.1D 2>&1 ||
+    { echo "ERROR: 3dClusterize failed; see $PWD/clusters_${c}_labelfix.1D" >&2; exit 1; }
+  [ -e clust_map_${c}_labelfix.nii.gz ] || echo "$c: no clusters survive the threshold"
 done
 # ---- Figure 2 (do_chauffeur.tcsh settings). Render label-fix, our original rerun, and Neda's original dataset (check).
 mkdir -p $L/figures; cd $L/figures

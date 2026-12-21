@@ -11,7 +11,7 @@ this code on NIH Biowulf: `AGENTS_biowulf.md` (https://hpc.nih.gov/AGENTS.md).
 
 | Source | Contents used here |
 |---|---|
-| OpenNeuro ds004627 (CAT-D imaging), https://openneuro.org/datasets/ds004627, version *[first version with `derivatives/`; fill in after upload]* | `derivatives/`: per-run FitLins first-level maps, design matrices, model files and confounds for the analysed MID runs; 3dLME data tables; analysis masks; the published cluster map. Raw BIDS data (MID BOLD, `events.tsv`, `sessions.tsv`) for rerunning preprocessing or the task/medication summaries. See `derivatives/README.md` in the dataset. |
+| OpenNeuro ds004627 (CAT-D imaging), version 1.2.0 or later (earlier versions have no `derivatives/`), https://doi.org/10.18112/openneuro.ds004627.v1.2.0 | `derivatives/`: per-run FitLins first-level maps, design matrices, model files and confounds for the analysed MID runs; 3dLME data tables; analysis masks; the published cluster map. Raw BIDS data (MID BOLD, `events.tsv`, `sessions.tsv`) for rerunning preprocessing or the task/medication summaries. See `derivatives/README.md` in the dataset. |
 | CAT-D repository, https://github.com/transatlantic-comppsych/CATD-study, folder `BA-fMRI_supplement/` | per-scan, MFQ, MID-event and clinical tables for the analysed participants (see its `README.md`) |
 | This repository | all analysis code |
 
@@ -48,7 +48,7 @@ below. Figure 2 needs Arial: it is found automatically on most systems, or set `
    L=$REV_DIR/revised_sample_labelfix
    ```
 
-3. Voxelwise models and Figure 2 (about 20 minutes on 4 cores at NIH; set `SLURM_CPUS_PER_TASK` to use more):
+3. Voxelwise models and Figure 2 (about 45 minutes on 4 cores at NIH; set `SLURM_CPUS_PER_TASK` and `SLURM_CPUS_ON_NODE` to use more):
 
    ```bash
    bash $RA/3dlme_rerun/run_3dlme.sh                     # analysis mask and data tables
@@ -61,14 +61,12 @@ below. Figure 2 needs Arial: it is found automatically on most systems, or set `
    python3 $RA/revised_sample_labelfix/figures/manuscript_figures/compose_fig2.py
    ```
 
-4. ROI and cluster analyses (Tables S4–S8). Use the published clusters; keep the public-sample clusters, if any, under
-   another name:
+4. ROI and cluster analyses (Tables S4–S8), with `CLUSTER_MAP` set to the published clusters. The code
+   labels cluster 1 as right NAc and cluster 2 as left putamen, so do not use the public-sample clusters here:
 
    ```bash
    bash $RA/extract_roi_psc.sh $REV_DIR                  # Brainnetome ROI masks
-   C=$L/3dlme_rerun/clust_map_consummatory_labelfix.nii.gz
-   [ -e $C ] && mv $C $L/3dlme_rerun/clust_map_consummatory_publicsample.nii.gz
-   cp <ds004627>/derivatives/ba_fmri/clust_map_consummatory_published.nii.gz $C
+   export CLUSTER_MAP=<ds004627>/derivatives/ba_fmri/clust_map_consummatory_published.nii.gz
    python3 $RA/revised_sample_labelfix/nzmean/extract_nzmean.py
    Rscript $RA/revised_sample_labelfix/nzmean/roi_lme.R .
    Rscript $RA/revised_sample_labelfix/nzmean/roi_table_s4s5.R . s4s5_nzmean.csv
@@ -93,6 +91,10 @@ below. Figure 2 needs Arial: it is found automatically on most systems, or set `
 
 Outputs are written under `$REV_DIR`, in the folder that mirrors each script's location here.
 
+**Rerunning.** If a voxelwise model's output already exists, the scripts in step 3 stop. Set `EXISTING=refit` to
+replace it (needed whenever the input data changed) or `EXISTING=reuse` to keep it. **Paths** of the output,
+derivatives and repository folders must not contain spaces.
+
 The original submission's MFQ model (`../CBT_mfq2.R`) can be run in
 `<out>/neda/CBT-fmriprep-v21-afni-lme-confoundsfix-v3-just-random-intercept-with-gm-mask-corrected/`, where
 `prepare_public_inputs.py` writes its input table (original timing, public sample).
@@ -101,7 +103,7 @@ The original submission's MFQ model (`../CBT_mfq2.R`) can be run in
 
 - **Medication, MID task and staircase summaries.** `medication_table.py`, `mid_task_summary.py`, `mid_staircase.py`
   and `point4_mfq/later_visits_inventory.py` take the downloaded ds004627 BIDS folder as `<bids_dir>`, and
-  `$L/3dlme_rerun/datatable_consummatory.txt` as `<datatable.txt>`. Not tested outside NIH.
+  `$REV_DIR/3dlme_rerun/datatable_consummatory.txt` as `<datatable.txt>`. Not tested outside NIH.
 - **Motion QC.** Per-scan FD and DVARS are in `ba_fmri_scans.csv`, and the full confounds are in
   `derivatives/fmriprep_confounds/`. (`scan_dvars.py` reads the NIH fMRIPrep folders.)
 - **First-level models.** These can be refitted from the raw data: run fMRIPrep 21.0.0, then FitLins with each run's
@@ -212,14 +214,15 @@ every table, rendered panel, Figures 1 and 2 and voxelwise map matches the manus
 3dLME maps identical, baseline-adjusted map within 5e-6).
 
 The public-data route (first section) was tested on 2026-12-21 the same way, from the CAT-D supplement and the
-OpenNeuro derivatives only, with every NIH root pointed at an empty folder: all steps listed there run.
+OpenNeuro derivatives only, with every NIH root pointed at an empty folder and no `module` command: all steps listed
+there run. It was tested on Linux only.
 
 ## Final analysis sample ("label-fix" sample): 64 participants, 153 scans (BA 18 / non-BA 46)
 
 | Step | Script(s) | Produces / used for |
 |---|---|---|
 | De-identified scan/visit tables (day offsets) | `deidentify_dates.py <input.csv> <output.csv> [--id-col SDAN] [--anchor-col COL] [--no-offsets]`; the manuscript copy used `--anchor-col acq_date.x` (offsets are informational; no analysis reads them) | `outpatient_deidentified.csv` |
-| BA weekly MFQ aligned to scan days; later MFQ visits | `point4_mfq/align_ba_weekly.py <ba.csv> <outpatient.csv> <out.csv>`; `point4_mfq/later_visits_inventory.py <datatable.txt> <bids_dir> <out.csv>` | MFQ inputs for sensitivity models |
+| BA weekly MFQ aligned to scan days; later MFQ visits | `point4_mfq/align_ba_weekly.py <ba.csv> <outpatient.csv> point4_mfq/ba_session_mfq_aligned.csv <datatable_consummatory.txt>`; `point4_mfq/later_visits_inventory.py <datatable.txt> <bids_dir> <out.csv>` | MFQ inputs for sensitivity models |
 | Label-fix inputs (one BA participant's times shifted +35 d) | `revised_sample_labelfix/build_labelfix_inputs.py` | data tables, MFQ inputs |
 | Voxelwise group × time 3dLME, clusters, Figure 2 base render | `revised_sample_labelfix/run_labelfix_imaging.sh` (models as `3dlme_rerun/run_3dlme.sh`) | cluster masks, Figure 2 |
 | Figure 2 panels at colour range ±0.016 | `revised_sample_labelfix/figures/manuscript_figures/range0016/render_0016.sh` | `range0016/fig2_labelfix_r0016_img_16-17.*.png` |
@@ -235,5 +238,5 @@ OpenNeuro derivatives only, with every NIH root pointed at an empty folder: all 
 | Clinician-rated, functional and process outcomes | `clinical_outcomes/clinical_outcomes.R`, `process_descriptives.R` | Tables S10–S15 |
 | Interval from end of BA therapy to the 12-month KSADS and CGAS (per participant, days) | `clinical_outcomes/followup_intervals.R` | `clinical_outcomes/followup_intervals/ba_end_to_12month_intervals.csv` |
 | Supporting checks cited in the response letter / supplement | `medication_table.py <datatable.txt> <bids_dir> <out.csv>`; `mid_task_summary.py <datatable.txt> <bids_dir> <out_prefix>`; `mid_staircase.py <datatable.txt> <bids_dir>`; `mid_eprime_timing.py <eprime_dir> <datatable.txt> <out.txt>`; `scan_dvars.py`; `selection_history.py`; `unexplained_exclusions.py`; `grep_selection_code.sh` | Table 1 medications, MID task description, QC (DVARS), sample selection |
-| Public supplemental tables for the CAT-D data repository (participants with public CAT-D data only; no dates) | `catd_supplement/build_catd_supplement.py <CATD-study dir> [<out dir>]` (needs the outputs of the steps above) | `CATD-study/BA-fMRI_supplement/` |
+| Public supplemental tables for the CAT-D data repository (participants with public CAT-D data only; no dates) | `catd_supplement/build_catd_supplement.py <CATD-study dir> <ds004627 dir> [<out dir>]` (needs the outputs of the steps above) | `CATD-study/BA-fMRI_supplement/` |
 | Public data laid out for these scripts (outside NIH) | `public_data/prepare_public_inputs.py <CATD-study dir> <ds004627 derivatives dir> <out dir>` | see the first section |
