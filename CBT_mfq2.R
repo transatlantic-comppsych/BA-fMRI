@@ -9,6 +9,7 @@ subjects=read.csv("./forafnirunMFQ_anticipatory_compareCBTtoNot-corrected.txt",s
 df = subjects %>% group_by(Subj) %>% arrange(sinceFirstScan) %>% mutate(firstMFQ = smfq[1])
 #lme11=lmer(smfq~sinceFirstScan*group+(1|Subj), data=df) to get notCBT first
 df[df$group=="notCBT",]$group="aCBT"
+df$group=factor(df$group, levels=c("aCBT","CBT"))  # non-BA reference regardless of locale sort order (C locale sorts CBT first)
 
 cbt = df[df$group=="CBT",]
 ggplot(cbt, aes(x=sinceFirstScan, y=Subj))+geom_line()+geom_point()

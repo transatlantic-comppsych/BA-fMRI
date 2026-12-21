@@ -23,7 +23,7 @@ for (file in files) {
 }
 
 names(combined_df)[19:23]=c("SDAN","session","task","run","event")
-combined_df$subject=gsub("sub-","",combined_df$subject)
+combined_df$SDAN=gsub("sub-","",combined_df$SDAN)  # BIDS subject label -> SDAN
 combined_df$session=gsub("ses-","",combined_df$session)
 
 write.csv(combined_df,file="combinedEvents.csv",row.names = FALSE,col.names=FALSE)
